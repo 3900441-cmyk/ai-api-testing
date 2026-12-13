@@ -1,0 +1,142 @@
+{
+  "info": {
+    "name": "Swagger Petstore v3 - CRUD Regression",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://petstore3.swagger.io/api/v3" },
+    { "key": "petId", "value": "99887766" }
+  ],
+  "item": [
+    {
+      "name": "1. Create Pet (POST)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Pet ID matches', () => pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('petId'))));",
+              "pm.test('Pet name is Rex', () => pm.expect(json.name).to.eql('Rex'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": {{petId}},\n  \"name\": \"Rex\",\n  \"category\": { \"id\": 1, \"name\": \"Dogs\" },\n  \"photoUrls\": [\"https://example.com/rex.jpg\"],\n  \"tags\": [{ \"id\": 1, \"name\": \"friendly\" }],\n  \"status\": \"available\"\n}"
+        },
+        "url": "{{baseUrl}}/pet"
+      }
+    },
+    {
+      "name": "2. Get Created Pet (GET)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Name is Rex', () => pm.expect(json.name).to.eql('Rex'));",
+              "pm.test('Status is available', () => pm.expect(json.status).to.eql('available'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/pet/{{petId}}"
+      }
+    },
+    {
+      "name": "3. Update Pet (PUT)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Updated name is Rex Senior', () => pm.expect(json.name).to.eql('Rex Senior'));",
+              "pm.test('Updated status is sold', () => pm.expect(json.status).to.eql('sold'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": {{petId}},\n  \"name\": \"Rex Senior\",\n  \"category\": { \"id\": 1, \"name\": \"Dogs\" },\n  \"photoUrls\": [\"https://example.com/rex.jpg\"],\n  \"tags\": [{ \"id\": 1, \"name\": \"friendly\" }],\n  \"status\": \"sold\"\n}"
+        },
+        "url": "{{baseUrl}}/pet"
+      }
+    },
+    {
+      "name": "4. Get Updated Pet (GET)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Confirmed name is Rex Senior', () => pm.expect(json.name).to.eql('Rex Senior'));",
+              "pm.test('Confirmed status is sold', () => pm.expect(json.status).to.eql('sold'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/pet/{{petId}}"
+      }
+    },
+    {
+      "name": "5. Delete Pet (DELETE)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/pet/{{petId}}"
+      }
+    },
+    {
+      "name": "6. Verify Deletion (GET 404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 404 after deletion', () => pm.response.to.have.status(404));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/pet/{{petId}}"
+      }
+    }
+  ]
+}
