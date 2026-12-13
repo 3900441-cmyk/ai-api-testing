@@ -1,0 +1,62 @@
+name: Petstore API Regression
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 9 * * 1' # Щопонеділка о 09:00 UTC
+
+permissions:
+  contents: write
+
+jobs:
+  check-jira-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Jira for Ready for QA tickets (scheduled runs only)
+        id: jira_check
+        if: github.event_name == 'schedule'
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+        run: |
+          RESPONSE=$(curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
+            -G "$JIRA_BASE_URL/rest/api/3/search/jql" \
+            --data-urlencode 'jql=labels = "api-testing" AND status = "Ready for QA"' \
+            --data-urlencode 'maxResults=1')
+          COUNT=$(echo "$RESPONSE" | jq '.issues | length')
+          echo "Found issues: $COUNT"
+          if [ "$COUNT" -gt 0 ]; then
+            echo "should_run=true" >> $GITHUB_OUTPUT
+          else
+            echo "should_run=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup Node.js
+        if: github.event_name != 'schedule' || steps.jira_check.outputs.should_run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Newman and HTML reporter
+        if: github.event_name != 'schedule' || steps.jira_check.outputs.should_run == 'true'
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Run Petstore API tests
+        if: github.event_name != 'schedule' || steps.jira_check.outputs.should_run == 'true'
+        continue-on-error: true
+        run: |
+          mkdir -p reports
+          newman run collections/petstore-collection.json \
+            -r cli,htmlextra \
+            --reporter-htmlextra-export reports/index.html
+
+      - name: Deploy HTML report to GitHub Pages
+        if: github.event_name != 'schedule' || steps.jira_check.outputs.should_run == 'true'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./reports
